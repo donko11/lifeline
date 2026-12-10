@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ライフラインチャート</title>
+<meta name="claude:search" content="平らな線の上をタップして丸印を置き、ドラッグで動かして人生の手応えを描くライフラインチャート。6歳（小学校入学）から始まり、学校・年代の帯を手がかりに記憶をたどる。丸印ごとに「何があったか」「上がった・下がったきっかけ」を書き、体と脳のハードワークを区別し、定義に照らして修羅場に印をつけて数える振り返りツール。心電図の記録紙のような見た目。人生グラフ、モチベーショングラフ。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE 静かで誠実な振り返りの道具。説明は短く、操作は線の上で完結
+   IDEA 心電図の記録紙。平らな一本線を指で押し上げ、押し下げて人生の波にする
+   PICTURE 年齢×手応えの方眼と一本の線。上は墨の淡い面、下は灰の面。修羅場は朱の菱形
+   COLOUR 白地、墨、記録紙の薄紅の方眼、朱は修羅場と選択中だけ
+   TYPE Zen Kaku Gothic New 900 見出し / 400 本文
+   LAYOUT 左に描く面、右に書き込み欄（スマホは下）、その下で数える */
+:root{color-scheme:light dark;
+ --bg:light-dark(#ffffff,#121314);--ink:light-dark(#17181c,#ecebe6);--mute:light-dark(#62656d,#a2a5ad);
+ --grid:light-dark(#efcbc4,#452926);--grid2:light-dark(#f8e6e2,#241a19);--acc:light-dark(#d93d16,#ff6a45);
+ --panel:light-dark(#f7f6f4,#1a1b1e);--edge:light-dark(#dedcd7,#34363b);--soft:light-dark(#fbfaf8,#16171a);
+ --pos:light-dark(#1e8a4f,#4cc283);--neg:light-dark(#d1343a,#ff6b70);--upf:light-dark(rgba(30,138,79,.14),rgba(76,194,131,.16));--dnf:light-dark(rgba(209,52,58,.12),rgba(255,107,112,.14));
+ --r:10px;--sh:0 1px 2px rgba(0,0,0,.04),0 8px 24px rgba(0,0,0,.06)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--soft);color:var(--ink);font:16px/1.7 "Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+.band{padding:clamp(20px,4vw,44px) max(4vw,14px)}
+.wrap{max-width:1160px;margin:0 auto}
+h1,h2,h3{font-weight:900;line-height:1.2;letter-spacing:-.01em;text-wrap:balance;margin:0}
+button,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* header */
+.top{padding-bottom:8px}
+.eyebrow{font-size:13px;font-weight:700;color:var(--acc);letter-spacing:.08em}
+.top h1{font-size:clamp(30px,4.6vw,44px);margin-top:4px}
+.lede{color:var(--mute);margin:8px 0 0}
+.how{margin:14px 0 0;font-size:14px;color:var(--mute)}
+.how b{color:var(--ink);font-weight:700}
+.how ol{margin:2px 0 0;padding-left:1.5em}.how li{margin:0}
+
+/* workspace */
+.work{display:grid;grid-template-columns:minmax(0,1fr) 340px;grid-template-areas:'c p' 'k p';gap:16px;align-items:start;margin-top:18px}.work>.chartcard{grid-area:c}.work>.panel{grid-area:p;align-self:start}.work>.countwrap{grid-area:k;margin-top:18px}
+.card{background:var(--bg);border:1px solid var(--edge);border-radius:var(--r);box-shadow:var(--sh)}
+.chartcard{padding:14px 14px 10px}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between}
+.tl,.tr{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.now{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px}
+.now input{width:4.4em;font-size:16px;padding:6px 8px;border:1px solid var(--edge);border-radius:8px;background:var(--bg);text-align:center}
+.chip{min-height:36px;padding:0 12px;border:1px solid var(--edge);border-radius:999px;background:var(--bg);cursor:pointer;font-size:13px;font-weight:500;display:inline-flex;align-items:center;gap:6px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip:hover{border-color:var(--ink)}
+.chip.danger{color:var(--acc);border-color:transparent;background:transparent}
+.chip.danger:hover{border-color:var(--acc)}
+.chip.danger.sure{background:var(--acc);color:#fff}
+.chip.icon{min-width:40px;height:40px;justify-content:center;padding:0 10px;color:var(--mute)}.chip.icon:hover{color:var(--acc)}.chip.icon.sure{color:#fff}.wt:empty{display:none}
+.banner{margin-top:10px;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;font-size:13px;background:var(--panel);border-radius:8px;padding:8px 12px;color:var(--mute)}
+.link{background:none;border:0;padding:2px 0;color:var(--acc);text-decoration:underline;text-underline-offset:3px;cursor:pointer;font-size:inherit;font-weight:700}
+.fig{position:relative;height:clamp(340px,44vw,480px);margin-top:10px;user-select:none;-webkit-user-select:none;--yw:70px}
+#yax{position:absolute;left:0;top:0;width:var(--yw);height:100%;display:block}
+.scroller{position:absolute;left:var(--yw);right:0;top:0;bottom:0;overflow-x:auto;overflow-y:hidden;touch-action:pan-x;overscroll-behavior-x:contain;scrollbar-width:thin}
+#chart{display:block;height:100%;width:100%;cursor:crosshair}
+.fig svg text{font-size:12px;fill:var(--mute);pointer-events:none}
+.fig svg .lbl{paint-order:stroke;stroke:var(--bg);stroke-width:4px;fill:var(--ink);font-size:12px;font-weight:500}
+.fig svg .pt{cursor:grab}.fig svg .hd{cursor:ew-resize}
+.sh{font-size:14px;font-weight:700;margin:18px 0 0}.sh small{font-weight:400;color:var(--mute);font-size:12px;margin-left:8px}
+.sfig{position:relative;height:180px;margin-top:4px;--yw:70px}
+#syax{position:absolute;left:0;top:0;width:var(--yw);height:100%;display:block}
+#sscroller{position:absolute;left:var(--yw);right:0;top:0;bottom:0;overflow-x:auto;overflow-y:hidden;touch-action:pan-x;scrollbar-width:none}#sscroller::-webkit-scrollbar{display:none}
+.sfig svg text{font-size:12px;fill:var(--mute);pointer-events:none}.sfig .bar{cursor:pointer}
+.tip{position:absolute;z-index:3;width:min(300px,86%);background:var(--bg);color:var(--ink);border:1px solid var(--edge);border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.14);padding:10px 12px;font-size:13px;line-height:1.55;pointer-events:none}
+.tip h4{margin:0 0 6px;font-size:13px}.tip .it{border-top:1px solid var(--edge);padding-top:6px;margin-top:6px}.tip .it:first-of-type{border-top:0;margin-top:0;padding-top:0}.tip .ag{font-weight:700;color:var(--acc)}.tip dl{margin:2px 0 0;display:grid;grid-template-columns:auto 1fr;gap:1px 8px}.tip dt{color:var(--mute);font-size:12px}.tip dd{margin:0}
+@media(max-width:600px){.sfig{height:160px;--yw:60px}.sh small{display:block;margin:2px 0 0}}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:6px;font-size:12px;color:var(--mute)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.k{width:10px;height:10px;display:inline-block}
+.k.s{background:var(--acc);transform:rotate(45deg) scale(.85)}
+.k.p{width:18px;height:4px;border-radius:1px;background:var(--ink)}
+.em{font-style:normal;font-size:14px}
+.k.e{border:2.5px solid var(--ink);border-radius:50%;background:var(--bg)}
+.bd,.opt .g{font-style:normal}
+.ph input::-webkit-inner-spin-button,.ph input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}.ph input{-moz-appearance:textfield}
+.bd{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 4px;border-radius:5px;background:var(--panel);border:1px solid var(--edge);font-size:11px;font-weight:700;color:var(--ink)}
+
+/* panel */
+.panel{padding:18px;position:sticky;top:14px;max-height:calc(100vh - 28px);max-height:calc(100dvh - 28px);overflow-y:auto;overscroll-behavior:contain}
+.empty h3{font-size:18px}
+.empty ol{margin:10px 0 0;padding-left:1.3em;font-size:14px;color:var(--mute)}
+.empty ol li{margin:4px 0}
+.axisdef{margin-top:14px;display:grid;gap:8px}
+.axisdef div{font-size:13px;color:var(--mute);background:var(--panel);border-radius:8px;padding:8px 10px}
+.axisdef b{display:block;color:var(--ink);font-size:14px}
+.ph{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ph .age{display:flex;align-items:baseline;gap:4px;font-weight:900;font-size:22px}
+.ph input{width:3.2em;font-size:22px;font-weight:900;padding:0 4px;border:0;border-bottom:2px solid var(--edge);background:transparent;text-align:center}
+.ph input:focus{border-color:var(--acc);outline:none}
+.x{border:0;background:var(--panel);border-radius:50%;font-size:18px;line-height:1;cursor:pointer;width:36px;height:36px;color:var(--mute)}
+.lv{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px;color:var(--mute)}
+.lv b{color:var(--ink);font-size:14px;min-width:7.5em}
+.step{width:32px;height:32px;border:1px solid var(--edge);border-radius:8px;background:var(--bg);cursor:pointer;font-weight:700}
+.f{margin-top:14px}
+.f label,.lab{display:block;font-size:13px;font-weight:700;margin-bottom:4px}
+.f textarea,.memo textarea{width:100%;font-size:16px;padding:9px 11px;border:1px solid var(--edge);border-radius:8px;background:var(--soft);min-height:60px;resize:vertical;line-height:1.55;transition:border-color .15s,background .15s}
+.f textarea:focus,.memo textarea:focus{border-color:var(--ink);background:var(--bg);outline:none}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.opt{display:flex;align-items:center;justify-content:center;gap:10px;min-height:48px;padding:6px 12px;border:1px solid var(--edge);border-radius:8px;background:var(--bg);cursor:pointer;text-align:left;transition:border-color .15s,background .15s}
+.opt .g{display:grid;place-items:center;width:28px;height:28px;border-radius:7px;background:var(--panel);font-weight:900}
+.opt small{display:block;font-size:11px;color:var(--mute);line-height:1.3}
+.opt span{font-size:14px;font-weight:700;line-height:1.3}
+.opt[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:var(--bg)}
+.opt[aria-pressed=true] .g{background:var(--bg);color:var(--ink)}
+.opt[aria-pressed=true] small{color:inherit;opacity:.75}
+.chk{margin-top:16px;border:1px solid var(--edge);border-radius:10px;padding:12px}
+.chk.s{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 5%,var(--bg))}
+.chkh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+.chkh .lab{margin:0}
+.dots{display:flex;gap:4px}.dots i{width:18px;height:5px;border-radius:3px;background:var(--edge)}.dots i.on{background:var(--acc)}
+.chk label.c{display:flex;gap:10px;align-items:flex-start;font-size:14px;padding:6px 0;cursor:pointer;line-height:1.5}
+.chk input{width:20px;height:20px;margin:1px 0 0;accent-color:var(--acc);flex:none}
+.mean{margin-top:12px}.mean textarea{background:var(--bg)}
+.verdict{font-size:13px;color:var(--mute);margin:8px 0 0;padding-top:8px;border-top:1px dashed var(--edge)}.verdict:empty{display:none}
+.lab .sub{display:block;font-size:11px;font-weight:500;color:var(--mute);margin-top:1px}
+.verdict.s{color:var(--acc);font-weight:700}
+.pa{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:16px}
+.btn{min-height:44px;padding:0 20px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);border-radius:8px;font-weight:700;cursor:pointer}
+.btn.ghost{background:var(--bg);color:var(--ink);border-color:var(--edge)}
+.btn.ghost:hover{border-color:var(--ink)}
+.del{border:0;background:none;color:var(--mute);cursor:pointer;font-size:13px;min-height:40px;padding:0 4px}
+.del:hover,.del.sure{color:var(--acc);font-weight:700}
+.guide{font-size:12px;color:var(--mute);margin:-2px 0 6px;line-height:1.55}
+.per{flex-wrap:wrap}.per label{font-size:13px;color:var(--mute)}.per span{color:var(--ink);font-weight:700}.per input{width:3.6em;font-size:16px;padding:4px 6px;border:1px solid var(--edge);border-radius:8px;background:var(--bg);text-align:center}.per small{font-size:11px;color:var(--mute)}
+.when{font-size:11px;font-weight:500;color:var(--mute);background:var(--panel);border-radius:999px;padding:1px 8px;margin-right:6px;vertical-align:1px}
+.f textarea.short{min-height:44px}
+.shot{margin-top:10px;padding:10px;background:var(--panel);border-radius:8px}.shot img{display:block;width:100%;height:auto;border:1px solid var(--edge);border-radius:6px;background:#fff}
+a.btn{display:inline-flex;align-items:center;text-decoration:none}
+.sum{margin:6px 0 0;font-size:14px;font-weight:700;color:var(--ink);background:var(--panel);border-radius:8px;padding:6px 10px;display:inline-block}
+.toast{position:absolute;left:50%;top:6px;transform:translateX(-50%);z-index:2;background:var(--ink);color:var(--bg);font-size:13px;border-radius:999px;padding:6px 8px 6px 14px;display:flex;gap:10px;align-items:center;box-shadow:var(--sh)}.toast[hidden]{display:none}.toast .link{color:var(--bg);background:color-mix(in srgb,var(--bg) 18%,transparent);border-radius:999px;padding:4px 10px;text-decoration:none}
+.hint{font-size:12px;color:var(--mute);margin:12px 0 0}
+@media(max-width:900px){.work{grid-template-columns:minmax(0,1fr);grid-template-areas:'c' 'p' 'k'}.panel{position:static;max-height:none;overflow:visible}}
+@media(max-width:600px){.chartcard{padding:10px 8px 8px}.fig{height:360px;--yw:60px}.how{font-size:13px}.panel{padding:14px}}
+
+/* count */
+.sec h2{font-size:clamp(24px,3vw,30px)}
+.note{color:var(--mute);font-size:13px;margin:8px 0 0}
+.count{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin-top:16px;align-items:start}
+.def{padding:18px;font-size:15px}
+.def ol{margin:8px 0 0;padding-left:1.4em}.def li{margin:4px 0}
+.tallycard{padding:14px 14px 10px}@media(max-width:600px){.tallycard{padding:10px 8px 8px}}
+.tally{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.t{border-top:3px solid var(--ink);padding-top:8px}
+.t.s{border-color:var(--acc)}
+.pace{margin-top:18px;display:grid;gap:14px}
+.recent{font-size:14px;border-radius:8px;padding:10px 12px;background:var(--panel)}.recent b{font-size:18px;margin:0 2px}.recent.warn{background:color-mix(in srgb,var(--acc) 8%,var(--bg));border:1px solid color-mix(in srgb,var(--acc) 35%,transparent)}
+.win h3{font-size:14px;font-weight:700;margin:0 0 6px}.win .row{display:grid;grid-template-columns:7em 1fr 2em;gap:8px;align-items:center;font-size:13px;color:var(--mute);margin:3px 0}.win .bar{height:10px;border-radius:3px;background:var(--panel);overflow:hidden}.win .bar i{display:block;height:100%;background:var(--acc)}.win .row b{color:var(--ink);text-align:right;font-variant-numeric:tabular-nums}.win .row.cur{color:var(--ink);font-weight:700}
+.t b{display:block;font-size:clamp(38px,6vw,56px);font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
+.t.s b{color:var(--acc)}
+.t span{font-size:13px;color:var(--mute)}.t .ti{display:block;line-height:1.5}.t .ti i{font-style:normal;font-size:15px;margin-right:3px}.t .ti svg{width:19px;height:21px;vertical-align:-5px;margin-right:1px}
+.hist{margin:14px 0 0;font-size:14px;background:var(--panel);border-radius:8px;padding:8px 12px}
+.nav{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;align-items:center}
+.out{margin-top:16px;padding:18px}
+.out textarea{width:100%;min-height:170px;font-size:13px;padding:10px 12px;border:1px solid var(--edge);border-radius:8px;background:var(--soft);margin-top:6px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;line-height:1.6}
+.howrow{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px}.howl{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}.dl{text-align:right;max-width:20em;margin:14px 0 0 auto}.dl .note{font-size:12px;margin:6px 0 0}.dl #msg{display:block}@media(max-width:900px){.howrow{grid-template-columns:minmax(0,1fr)}}@media(max-width:600px){.dl{text-align:left;margin-left:0;max-width:none}}.foot{font-size:12px;color:var(--mute);margin-top:18px}
+@media(max-width:760px){.count{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+
+<header class="band top"><div class="wrap">
+  <div class="eyebrow">LIFELINE</div>
+  <h1>ライフラインチャート</h1>
+  <p class="lede">物心がついたころから今日までを、一本の線で描きます。思い出した時期をタップして、その時期の手応えを上下で表してください。</p>
+  <div class="howrow"><div class="howl">
+  <div class="how"><b>使い方</b><ol><li>線をタップして丸印を置く</li><li>丸印を動かして時期と高さを決める</li><li>何があったか・変化のきっかけを書く</li></ol></div>
+  <div class="dl"><button class="btn" id="snap" type="button">記録をダウンロード</button><p class="note">グラフと書き込みを、その日の状態のまま1つのファイル（HTML）に保存します。あとで開くと、保存した日のライフラインを見られます。</p><span class="note" id="msg" aria-live="polite"></span></div>
+  </div></div>
+</div></header>
+
+<main class="band" style="padding-top:0"><div class="wrap">
+ <div class="work">
+  <section class="card chartcard" aria-label="ライフラインチャート">
+   <div class="toolbar">
+    <div class="tl">
+     <label class="now" for="nowAge">いまの年齢<input id="nowAge" type="number" inputmode="numeric" min="10" max="100"></label>
+     <button class="chip" id="early" type="button" aria-pressed="false">6歳より前も描く</button>
+    </div>
+    <div class="tr"><button class="chip danger icon" id="wipe" type="button" aria-label="グラフを一括削除" title="グラフを一括削除"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg><span class="wt"></span></button></div>
+   </div>
+   <div class="banner" id="sampleNote">いま表示しているのは、架空の人物のサンプルです。<button class="link" id="clearSample" type="button">消して自分の線を描く</button></div>
+   <div class="fig" id="fig"><div class="toast" id="toast" hidden>丸印を削除しました<button class="link" id="undo" type="button">元に戻す</button></div><svg id="yax" aria-hidden="true"></svg><div class="scroller" id="scroller"><svg id="chart" role="img" aria-label="ライフラインチャート。線の上をタップで丸印を追加、ドラッグで移動、×で削除"></svg></div></div>
+   <div class="shot" id="shot" hidden><img id="shotImg" alt="ライフラインチャートの画像"><div class="nav" style="margin-top:8px"><button class="btn" id="shotDl" type="button" hidden>もう一度保存</button><button class="btn ghost" id="shotClose" type="button">閉じる</button><span class="note" id="shotNote" style="margin:0">画像を長押し、または右クリックでも保存できます</span></div></div>
+   <div class="legend"><span><i class="k e"></i>出来事</span><span><svg width="14" height="16" viewBox="0 0 24 26" aria-hidden="true"><path d="M12 1.5c.9 3.6 5.6 6 5.6 11.4A5.6 5.6 0 0 1 6.4 13c0-2.6 1.4-4.4 2.6-5.4-.1 2 .8 3.3 2 3.9C10.8 7.4 11.4 4.4 12 1.5z" fill="var(--acc)"/><path d="M12 11.2c.5 1.7 2.6 2.8 2.6 5.1a2.6 2.6 0 0 1-5.2 0c0-1.5.9-2.5 1.6-3.1.1.8.4 1.3 1 1.6 0-1.3 0-2.5 0-3.6z" fill="#ffd07a"/></svg>修羅場</span><span><i class="em">💪</i>体力のハードワーク</span><span><i class="em">💦</i>思考のハードワーク</span></div>
+  
+  </section>
+  <aside class="card panel" id="panel" aria-live="polite"></aside>
+  <div class="sec countwrap">
+  <h2>修羅場を数える</h2>
+  <div class="count">
+   <div class="card tallycard">
+    <div class="tally" id="tally"></div>
+    <div class="pace" id="pace"></div>
+    <h3 class="sh">5年ごとの修羅場<small id="shint">棒にマウスを重ねると中身が見られます</small></h3>
+   <div class="sfig" id="sfig"><svg id="syax" aria-hidden="true"></svg><div id="sscroller"><svg id="schart" role="img" aria-label="5年ごとの修羅場の数"></svg></div><div class="tip" id="tip" hidden></div></div>
+   </div>
+  </div>
+
+  <p class="foot">入力内容はこの端末のブラウザにだけ保存され、サーバーやAIには送信されません。書きたくないことは書かなくて大丈夫です。</p>
+</div>
+ </div>
+</div></main>
+
+
+
+<script>
+{
+const KEY='lifeline-v4';
+const P=o=>Object.assign({id:Math.random().toString(36).slice(2,9),age:20,score:0,did:'',feel:'',body:false,mind:false,c1:false,c2:false,c3:false,n2:'',n3:'',mean:'',who:'',until:null},o);
+const SAMPLE={sample:true,now:36,hist:[],pts:[
+ P({id:'b',age:13,score:-2,did:'中学で転校。新しいクラスになじめなかった',who:'クラスメイト',feel:'知り合いがいなくなり、居場所がなかった'}),
+ P({id:'c',age:16,score:4,did:'高校の文化祭で照明チームのリーダーを任された',who:'先輩、実行委員',feel:'任されて、自分の工夫がそのまま形になった',mind:true,c1:true,c2:true,c3:true,mean:'人に任せて、全体を見る面白さを知った'}),
+ P({id:'d',age:19,score:-3,did:'大学受験に失敗し、浪人した',who:'家族',feel:'周りが先に進み、取り残された気がした'}),
+ P({id:'e',age:21,score:-2,did:'ゼミの共同研究で、指導教員に何度も差し戻された',who:'指導教員、ゼミの同期',feel:'出しても出しても通らず、自信をなくした',mind:true,c1:true,c2:true,c3:true,mean:'結論から書き、根拠で支える考え方が身についた'}),
+ P({id:'f',age:23,until:25,score:-3,did:'新卒で法人営業に配属。電話営業を毎日20件',who:'課長',feel:'数字が出ず、成長している実感がなかった',body:true}),
+ P({id:'g',age:26,until:27,score:-5,did:'炎上したシステム開発案件のPMを引き継いだ',who:'顧客、部長',feel:'毎日責められ、出口が見えなかった',body:true,mind:true,c1:true,c2:true,c3:true,mean:'自分の担当範囲ではなく、案件全体の損得で考えるようになった'}),
+ P({id:'h',age:29,score:3,did:'社内の改善提案が通り、小さなチームを任された',who:'部長、チームメンバー',feel:'提案が形になり、前に進んでいる実感があった'}),
+ P({id:'i',age:31,score:4,did:'新規事業の立ち上げチームに異動',who:'顧客、同僚',feel:'試作を見せるたびに反応があり、前に進んでいた',mind:true,c1:true,c2:true,c3:true,mean:'作る前に、顧客に見せて確かめる順番が身についた'}),
+ P({id:'j',age:34,score:2,did:'子どもが生まれ、働き方を見直した',who:'家族、上司',feel:'時間は減ったが、優先順位がはっきりした'}),
+ P({id:'k',age:36,score:3,did:'事業責任者として、赤字事業の立て直しを任された',who:'経営陣、メンバー',feel:'重圧はあるが、自分で決めて動ける手応えがある',mind:true,c1:true,c2:true,c3:true,mean:'メンバーに任せて、反応を見ながら判断を変えるようになった'})
+]};
+let S=null;const seedEl=document.getElementById('seed');
+if(seedEl){try{S=JSON.parse(seedEl.textContent)}catch(e){S=null}}
+if(!S){try{S=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){S=null}}
+if(window.claude?.hot?.data?.pts)S=window.claude.hot.data;
+if(!S||!Array.isArray(S.pts))S=JSON.parse(JSON.stringify(SAMPLE));
+if(!Array.isArray(S.hist))S.hist=[];
+S.pts=S.pts.map(p=>P(p));
+window.claude?.hot?.snapshot?.(()=>S);
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const has=v=>String(v||'').trim().length>0;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const isS=p=>p.c1&&p.c2&&p.c3;
+const pts=()=>[...S.pts].sort((a,b)=>a.age-b.age);
+const START=6;
+const earlyOn=()=>!!S.early||S.pts.some(p=>p.age<START);
+const unsample=()=>{if(S.sample){S={now:S.now||40,hist:[],pts:[],early:S.early};sel=null}};
+const fine=matchMedia('(pointer:fine)');
+let sel=null;
+
+const s=$('chart'),fig=$('fig'),panel=$('panel');let geo=null;
+const stages=a1=>{const b=[[0,6,'幼少期'],[6,12,'小学校'],[12,15,'中学'],[15,18,'高校'],[18,20,'']];for(let d=20;d<a1+10;d+=10)b.push([d,d+10,`${d}代`]);return b};
+const lvl=v=>v===0?'±0':(v>0?'+':'−')+Math.abs(v);
+const lvTxt=v=>v>=3?'手応えがあった':v>0?'やや手応え':v===0?'可もなく不可もなく':v>-3?'やや苦しい':'苦しかった';
+
+const draw=()=>{
+ $('sampleNote').style.display=S.sample?'flex':'none';
+ if(seedEl&&S.savedAt&&!$('savedNote')){const d=document.createElement('div');d.id='savedNote';d.className='banner';d.textContent=`${S.savedAt} に保存した記録です。`;$('sampleNote').after(d)}
+ const eo=earlyOn();const eb=$('early');eb.setAttribute('aria-pressed',eo);eb.disabled=S.pts.some(p=>p.age<START);
+ const sc=$('scroller'),vw=sc.clientWidth,H=exporting?480:fig.clientHeight;if(!vw||!H)return;
+ const now=+S.now||40;const a0=eo?0:START;let a1=Math.max(now,...S.pts.map(p=>p.age));if(a1<a0+10)a1=a0+10;
+ const sm=innerWidth<600,ppy=sm?24:20,L=exporting?70:14,R=S.pts.some(p=>p.age>=now-2&&(p.body||p.mind))?64:30,T=28,B=34;
+ const need=Math.round((a1-a0)*ppy+L+R),W=exporting?960:(need>vw*1.08?need:vw);
+ s.style.width=W+'px';s.style.height=H+'px';
+ const x=a=>L+(a-a0)/(a1-a0)*(W-L-R),y=v=>T+(5-v)/10*(H-T-B);
+ geo={L,R,T,B,W,H,a0,a1,x,y,now};
+ const y0=y(0);
+ let g=`<defs><clipPath id="cu"><rect x="0" y="0" width="${W}" height="${y0}"/></clipPath><clipPath id="cd"><rect x="0" y="${y0}" width="${W}" height="${H}"/></clipPath></defs>`;
+ g+=`<rect x="0" y="0" width="${W}" height="${H}" fill="transparent"/>`;
+ // life-stage bands
+ stages(a1).forEach(([s0,s1,t],i)=>{const u=Math.max(s0,a0),v=Math.min(s1,a1);if(v<=u)return;const xa=x(u),xb=x(v);
+  if(xb-xa>(t.length*12+8))g+=`<text x="${(xa+xb)/2}" y="${T-10}" text-anchor="middle" style="font-weight:500">${t}</text>`;
+  g+=`<line x1="${xa}" x2="${xa}" y1="${T-18}" y2="${T}" stroke="var(--edge)"/>`});
+ // grid
+ for(let a=Math.ceil(a0);a<=a1;a++){if(a%5)continue;g+=`<line x1="${x(a)}" x2="${x(a)}" y1="${T}" y2="${H-B}" stroke="var(--grid2)" stroke-width="1"/>`}
+ for(let v=-5;v<=5;v++){if(v===0)continue;g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid${v%5?'2':''})"/>`}
+ const st=5;for(let a=Math.ceil(a0/st)*st;a<a1;a+=st){if(a1-a<2)continue;g+=`<text x="${x(a)}" y="${H-7}" text-anchor="middle">${a}</text>`}g+=`<text x="${x(a1)}" y="${H-7}" text-anchor="middle" style="font-weight:700;fill:var(--ink)">${a1}歳</text>`;
+ if(a0%st)g+=`<text x="${x(a0)}" y="${H-7}" text-anchor="middle">${a0}</text>`;
+ {const yl=`<text x="${(exporting?L:fig.querySelector('#yax').clientWidth)-8}" y="${y(5)+4}" text-anchor="end" style="font-weight:700;fill:var(--ink)">${sm&&!exporting?'手応え↑':'手応え ↑'}</text><text x="${(exporting?L:fig.querySelector('#yax').clientWidth)-8}" y="${y0+4}" text-anchor="end">0</text><text x="${(exporting?L:fig.querySelector('#yax').clientWidth)-8}" y="${y(-5)+4}" text-anchor="end" style="font-weight:700">${sm&&!exporting?'苦しさ↓':'苦しさ ↓'}</text>`;
+  if(exporting)g+=yl;else $('yax').innerHTML=yl;}
+ // now
+ const E=pts(),end=Math.min(now,a1),xn=x(end);
+ g+=`<line x1="${xn}" x2="${xn}" y1="${T}" y2="${H-B}" stroke="var(--mute)" stroke-dasharray="3 4"/><text x="${xn-4}" y="${H-B-6}" text-anchor="end">いま</text>`;
+ // line + area
+ const ends=E.map((e,i)=>{const nx=E[i+1]?E[i+1].age:Infinity;return e.until>e.age?Math.min(e.until,nx,a1):e.age});
+ const line=[];if(!E.length)line.push([a0,0]);E.forEach((e,i)=>{line.push([e.age,e.score]);if(ends[i]>e.age)line.push([ends[i],e.score])});
+ const last=line[line.length-1];let tail='';
+ if(!E.length)line.push([end,0]);
+ else if(last[0]<end)tail=`<line x1="${x(last[0])}" x2="${x(end)}" y1="${y(last[1])}" y2="${y(last[1])}" stroke="var(--mute)" stroke-width="1.5" stroke-dasharray="4 5"/>`+(x(end)-x(last[0])>110?`<text x="${(x(last[0])+x(end))/2}" y="${y(last[1])+(last[1]<=-4?-8:16)}" text-anchor="middle" style="font-size:11px">いまの高さは未記入</text>`:'');
+ const p=line.map(([a,v])=>[x(a),y(v)]);let d=`M${p[0][0]},${p[0][1]}`;for(let i=1;i<p.length;i++){const m=(p[i-1][0]+p[i][0])/2;d+=` C${m},${p[i-1][1]} ${m},${p[i][1]} ${p[i][0]},${p[i][1]}`}
+ const area=`${d} L${p[p.length-1][0]},${y0} L${p[0][0]},${y0} Z`;
+ g+=`<path d="${area}" fill="var(--upf)" clip-path="url(#cu)" pointer-events="none"/><path d="${area}" fill="var(--dnf)" clip-path="url(#cd)" pointer-events="none"/>`;
+ g+=`<line x1="${L}" x2="${W-R}" y1="${y0}" y2="${y0}" stroke="var(--grid)" stroke-width="1.5"/>`;
+ g+=`<path d="${d}" fill="none" stroke="var(--pos)" stroke-width="2.75" stroke-linecap="round" clip-path="url(#cu)" pointer-events="none"/><path d="${d}" fill="none" stroke="var(--neg)" stroke-width="2.75" stroke-linecap="round" clip-path="url(#cd)" pointer-events="none"/>`;
+ g+=tail;g+=`<g id="ghost"></g>`;
+ const mk=E.map(p=>{const cx=x(p.age),cy=y(p.score),nb=(p.body?1:0)+(p.mind?1:0),r=isS(p)?16:12;return{x0:cx-r,x1:cx+r+(nb?(isS(p)?16:14)+nb*22-r:0),y0:cy-(isS(p)?20:12),y1:cy+12}});
+ E.forEach(e=>{
+  const cx=x(e.age),cy=y(e.score),on=e.id===sel;
+  g+=`<g class="pt">`;
+  if(on)g+=`<circle cx="${cx}" cy="${cy}" r="17" fill="color-mix(in srgb,var(--acc) 14%,transparent)" stroke="var(--acc)" stroke-width="1.5"/>`;
+  g+=isS(e)?`<g transform="translate(${cx-18},${cy-17}) scale(1.5)"><path d="M12 1.5c.9 3.6 5.6 6 5.6 11.4A5.6 5.6 0 0 1 6.4 13c0-2.6 1.4-4.4 2.6-5.4-.1 2 .8 3.3 2 3.9C10.8 7.4 11.4 4.4 12 1.5z" fill="var(--acc)" stroke="var(--bg)" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 11.2c.5 1.7 2.6 2.8 2.6 5.1a2.6 2.6 0 0 1-5.2 0c0-1.5.9-2.5 1.6-3.1.1.8.4 1.3 1 1.6 0-1.3 0-2.5 0-3.6z" fill="#ffd07a"/></g>`:`<circle cx="${cx}" cy="${cy}" r="8.5" fill="var(--bg)" stroke="var(--ink)" stroke-width="2.5"/>`;
+  const bs=[e.body?'💪':'',e.mind?'💦':''].filter(Boolean);
+  bs.forEach((t,i)=>{const bx=cx+(isS(e)?16:14)+i*22,by=cy-10;g+=`<rect x="${bx}" y="${by}" width="20" height="20" rx="5" fill="var(--bg)" stroke="var(--edge)"/><text x="${bx+10}" y="${by+14.5}" text-anchor="middle" style="font-size:13px;fill:var(--ink)">${t}</text>`});
+  g+=`</g>`;
+ });
+ // labels: every point with text gets one; placed away from other labels, markers and the line
+ {const lp=[];for(let i=1;i<p.length;i++){const [ax,ay]=p[i-1],[bx2,by2]=p[i],m=(ax+bx2)/2;for(let k=0;k<=24;k++){const t=k/24,u=1-t;lp.push([u*u*u*ax+3*u*u*t*m+3*u*t*t*m+t*t*t*bx2,u*u*u*ay+3*u*u*t*ay+3*u*t*t*by2+t*t*t*by2])}}
+  const ov=(a,b)=>Math.max(0,Math.min(a.x1,b.x1)-Math.max(a.x0,b.x0))*Math.max(0,Math.min(a.y1,b.y1)-Math.max(a.y0,b.y0));
+  const lb=[];if(E.length&&last[0]<end){const ty=y(last[1]);for(let xx=x(last[0]);xx<=x(end);xx+=6)lp.push([xx,ty]);if(x(end)-x(last[0])>110){const mx=(x(last[0])+x(end))/2,yy=ty+(last[1]<=-4?-8:16);lb.push({x0:mx-60,x1:mx+60,y0:yy-12,y1:yy+3})}}const order=E.map((e,i)=>i).sort((a,b)=>Math.abs(E[b].score)-Math.abs(E[a].score));
+  order.forEach(i=>{const e=E[i];if(!has(e.did))return;const cx=x(e.age),cy=y(e.score),M=mk[i];let best=null;
+   for(const n of [12,9,6]){const sh=e.did.length>n?e.did.slice(0,n)+'…':e.did,w=sh.length*12+6;
+    const cands=[];for(const dy of [-22,30,-40,48,-58,66])for(const anc of ['middle','start','end'])cands.push({dy,anc});
+    for(const c of [{dy:4,anc:'start',side:1},{dy:4,anc:'end',side:-1}])cands.push(c);
+    cands.forEach(c=>{const ly=c.side?cy+c.dy:(c.dy<0?M.y0+c.dy+12:M.y1+c.dy-12);
+     const tx=c.side===1?M.x1+6:c.side===-1?M.x0-6:c.anc==='start'?cx-8:c.anc==='end'?cx+8:cx;
+     const x0=c.anc==='start'?tx:c.anc==='end'?tx-w:tx-w/2,b={x0:x0-2,x1:x0+w+2,y0:ly-14,y1:ly+4};
+     let pen=0;if(b.x0<L-4||b.x1>W-4||b.y0<T-2||b.y1>H-B+6)pen+=1e6;
+     lb.forEach(o=>pen+=ov(b,o)*100);mk.forEach(o=>pen+=ov(b,o)*60);
+     lp.forEach(([px,py])=>{if(px>b.x0&&px<b.x1&&py>b.y0&&py<b.y1)pen+=40});
+     if(!c.side){const qx=Math.max(b.x0+6,Math.min(b.x1-6,cx)),qy=Math.max(b.y0,Math.min(b.y1,cy));for(let k=1;k<10;k++){const sx=cx+(qx-cx)*k/10,sy=cy+(qy-cy)*k/10;lb.forEach(o=>{if(sx>o.x0&&sx<o.x1&&sy>o.y0&&sy<o.y1)pen+=3000})}}
+     pen+=Math.abs(c.dy)*2+(12-n)*25+(c.anc==='middle'?0:8);
+     if(!best||pen<best.pen)best={pen,b,ly,tx,anc:c.anc,sh,far:!c.side}});}
+   lb.push(best.b);
+   if(best.far){const B=best.b,qx=Math.max(B.x0+6,Math.min(B.x1-6,cx)),qy=Math.max(B.y0+2,Math.min(B.y1-2,cy)),d=Math.hypot(qx-cx,qy-cy),r0=isS(e)?14:11;if(d>r0+12){const ux=(qx-cx)/d,uy=(qy-cy)/d;g+=`<line x1="${cx+ux*r0}" y1="${cy+uy*r0}" x2="${qx-ux*3}" y2="${qy-uy*3}" stroke="var(--mute)" stroke-width="1.2"/>`}}
+   g+=`<text class="lbl" x="${best.tx}" y="${best.ly}" text-anchor="${best.anc}">${esc(best.sh)}</text>`});}
+ geo.handle=null;geo.del=null;const se=E.find(e=>e.id===sel);
+ if(se&&!exporting){const i0=E.indexOf(se),cx0=x(se.age),cy0=y(se.score);
+  const dx=cx0<L+30?20:-20,dy=cy0<T+34?22:-22;geo.del={x:cx0+dx,y:cy0+dy,id:se.id};
+  if(!(drag&&drag.move))g+=`<g class="dl"><circle cx="${cx0+dx}" cy="${cy0+dy}" r="11" fill="var(--bg)" stroke="var(--edge)" stroke-width="1.5"/><path d="M${cx0+dx-4},${cy0+dy-4} l8,8 M${cx0+dx+4},${cy0+dy-4} l-8,8" stroke="var(--mute)" stroke-width="1.8" stroke-linecap="round"/></g>`;
+  if(drag&&drag.move)g+=`<text class="lbl" x="${cx0}" y="${cy0<T+40?cy0+36:cy0-24}" text-anchor="middle" style="fill:var(--acc);font-weight:700">${se.age}歳 ・ ${lvl(se.score)}</text>`;}
+ if(se&&!exporting&&!(drag&&drag.move)){const i=E.indexOf(se),cy=y(se.score),per=ends[i]>se.age,hx=Math.min(W-R-2,per?x(ends[i]):x(se.age)+26);
+  geo.handle={x:hx,y:cy,id:se.id};
+  if(!per)g+=`<line x1="${x(se.age)+10}" x2="${hx-9}" y1="${cy}" y2="${cy}" stroke="var(--acc)" stroke-dasharray="2 3"/>`;
+  g+=`<g class="hd"><circle cx="${hx}" cy="${cy}" r="10" fill="var(--bg)" stroke="var(--acc)" stroke-width="2"/><path d="M${hx-5},${cy} h10 M${hx+2},${cy-3} l3,3 l-3,3 M${hx-2},${cy-3} l-3,3 l3,3" stroke="var(--acc)" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+  const ext=se.score>=4||se.score<=-4,nr=hx>W-R-90;g+=`<text x="${ext?(nr?hx-14:hx+14):hx}" y="${ext?cy+4:cy+26}" text-anchor="${ext?(nr?'end':'start'):(hx>W-R-50?'end':'middle')}" style="fill:var(--acc);font-weight:700;font-size:11px">${per?`${se.age}–${ends[i]}歳`:'横に引くと期間'}</text>`}
+ if(!E.length)g+=`<text x="${(L+W-R)/2}" y="${y0-16}" text-anchor="middle" style="font-size:14px;font-weight:500;fill:var(--ink)">思い出した時期の位置で、線をタップ</text>`;
+ s.innerHTML=g;
+ if(!exporting)drawBars();
+};
+const bins=()=>{const now=+S.now||40,a0=geo.a0,b=[];let lo=a0;while(lo<now){const hi=Math.min((Math.floor(lo/5)+1)*5,now);b.push([lo,hi]);lo=hi}return b};
+const endA=p=>p.until>p.age?p.until:p.age;
+const inBin=(p,i,lo,hi)=>{const a=p.age,e=endA(p);const L0=i===0?-1:lo;return a<=hi&&e>L0};
+let sbins=[];
+const binLab=(b,narrow)=>{const now=+S.now||40,part=b.hi===now&&b.hi%5!==0,lo=b.i===0?b.lo:b.lo+1;if(narrow&&part)return'いま';return part?`${lo}歳〜いま`:`${lo}〜${b.hi}歳`};
+const drawBars=()=>{if(!geo)return;const sv=$('schart'),sf=$('sfig'),sc=$('sscroller'),H=sf.clientHeight,T=26,B=24,vw=sc.clientWidth;if(!vw||!H)return;const {a0,a1,W,L,R,x}=geo;
+ sv.style.width=W+'px';sv.style.height=H+'px';
+ const ss=S.pts.filter(isS);sbins=bins().map(([lo,hi],i)=>({lo,hi,i,items:ss.filter(p=>inBin(p,i,lo,hi)).sort((a,b)=>a.age-b.age)}));
+ const mx=Math.max(3,...sbins.map(b=>b.items.length)),yy=v=>T+(1-v/mx)*(H-T-B);
+ let g='';for(let v=0;v<=mx;v++)g+=`<line x1="${L}" x2="${W-R}" y1="${yy(v)}" y2="${yy(v)}" stroke="var(--grid${v?'2':''})"/>`;
+ for(let a=Math.ceil(a0/5)*5;a<=a1;a+=5)g+=`<line x1="${x(a)}" x2="${x(a)}" y1="${T}" y2="${H-B}" stroke="var(--grid2)"/>`;
+ const now=+S.now||40;
+ sbins.forEach(b=>{const x0=x(b.lo)+3,x1=x(b.hi)-3,c=b.items.length,cur=b.hi===now;const lab=binLab(b,x1-x0<74);
+  g+=`<g class="bar" data-i="${b.i}"><rect x="${x0}" y="${T}" width="${Math.max(2,x1-x0)}" height="${H-B-T}" fill="transparent"/>`;
+  if(c)g+=`<rect x="${x0}" y="${yy(c)}" width="${Math.max(2,x1-x0)}" height="${yy(0)-yy(c)}" rx="3" fill="${cur?'var(--acc)':'color-mix(in srgb,var(--acc) 38%,var(--bg))'}"/><text x="${(x0+x1)/2}" y="${yy(c)-5}" text-anchor="middle" style="font-weight:700;fill:var(--ink)">${c}</text>`;
+  g+=`<text x="${(x0+x1)/2}" y="${H-7}" text-anchor="middle" style="${cur?'font-weight:700;fill:var(--ink)':''}">${lab}</text></g>`});
+ sv.innerHTML=g;
+ const yw=$('syax').clientWidth;let ya='';for(let v=0;v<=mx;v++)ya+=`<text x="${yw-8}" y="${yy(v)+4}" text-anchor="end">${v}</text>`;ya+=`<text x="${yw-8}" y="11" text-anchor="end" style="font-weight:700;fill:var(--ink)">修羅場</text>`;$('syax').innerHTML=ya;
+ $('tip').hidden=true;sc.scrollLeft=$('scroller').scrollLeft};
+{let lock=false;const a=$('scroller'),b=$('sscroller');const sync=(f,t)=>()=>{if(lock)return;lock=true;t.scrollLeft=f.scrollLeft;requestAnimationFrame(()=>lock=false)};a.addEventListener('scroll',sync(a,b));b.addEventListener('scroll',sync(b,a));}
+new ResizeObserver(()=>{if(!exporting)drawBars()}).observe($('sfig'));
+const showTip=(i,ev)=>{const b=sbins[i],tip=$('tip'),sf=$('sfig');if(!b)return;const lab=binLab(b,false);
+ const row=(k,v)=>has(v)?`<dt>${k}</dt><dd>${esc(v)}</dd>`:'';
+ tip.innerHTML=`<h4>${lab}の修羅場：${b.items.length}個</h4>`+(b.items.length?b.items.map(p=>`<div class="it"><div class="ag">${p.until>p.age?`${p.age}〜${p.until}`:p.age}歳　${esc(p.did||'（何があったか未記入）')}</div><dl>${row('関わった人',p.who)}${row('きっかけ',p.feel)}${row('いまの意味',p.mean)}</dl></div>`).join(''):'<div style="color:var(--mute)">この時期の修羅場はまだありません。</div>');
+ tip.hidden=false;const r=sf.getBoundingClientRect(),tw=tip.offsetWidth,th=tip.offsetHeight;let lx=ev.clientX-r.left+14,ty=ev.clientY-r.top-th-12;if(lx+tw>r.width)lx=Math.max(0,ev.clientX-r.left-tw-14);if(ty<-th+20)ty=ev.clientY-r.top+14;tip.style.left=lx+'px';tip.style.top=ty+'px'};
+{const sv=$('schart');let tapI=null;
+ sv.addEventListener('pointermove',ev=>{if(ev.pointerType!=='mouse')return;const g=ev.target.closest('.bar');if(g)showTip(+g.dataset.i,ev);else $('tip').hidden=true});
+ sv.addEventListener('pointerleave',ev=>{if(ev.pointerType==='mouse')$('tip').hidden=true});
+ sv.addEventListener('click',ev=>{const g=ev.target.closest('.bar');if(!g||matchMedia('(hover:hover)').matches)return;const i=+g.dataset.i;if(tapI===i&&!$('tip').hidden){$('tip').hidden=true;tapI=null}else{tapI=i;showTip(i,ev)}});
+ document.addEventListener('click',ev=>{if(!ev.target.closest('#schart .bar'))$('tip').hidden=true});
+ if(!matchMedia('(hover:hover)').matches)$('shint').textContent='棒をタップすると中身が見られます';}
+const ro=new ResizeObserver(()=>{if(!exporting)draw()});ro.observe(fig);
+
+let drag=null,exporting=false,pend=null;
+const toVal=ev=>{const r=s.getBoundingClientRect(),{L,R,T,B,W,H,a0,a1}=geo;const px=ev.clientX-r.left,py=ev.clientY-r.top;const cx=Math.min(W-R,Math.max(L,px)),cy=Math.min(H-B,Math.max(T,py));return {px,py,age:Math.round(a0+(cx-L)/(W-L-R)*(a1-a0)),score:Math.max(-5,Math.min(5,Math.round(5-(cy-T)/(H-T-B)*10)))}};
+const hitAt=v=>pts().find(p=>Math.hypot(geo.x(p.age)-v.px,geo.y(p.score)-v.py)<22);
+const ghost=v=>{const gh=$('ghost');if(!gh)return;if(v&&geo.handle&&Math.hypot(geo.handle.x-v.px,geo.handle.y-v.py)<18){gh.innerHTML='';s.style.cursor='ew-resize';return}if(!v||drag||hitAt(v)||(geo.del&&Math.hypot(geo.del.x-v.px,geo.del.y-v.py)<15)){gh.innerHTML='';s.style.cursor=v&&hitAt(v)?'grab':(v&&geo.del&&Math.hypot(geo.del.x-v.px,geo.del.y-v.py)<15?'pointer':'crosshair');return}
+ s.style.cursor='crosshair';const gx=geo.x(v.age),gy=geo.y(v.score);
+ gh.innerHTML=`<line x1="${gx}" x2="${gx}" y1="${geo.T}" y2="${geo.H-geo.B}" stroke="var(--acc)" stroke-opacity=".35"/><circle cx="${gx}" cy="${gy}" r="8" fill="none" stroke="var(--acc)" stroke-dasharray="3 3"/><text x="${gx+12}" y="${gy-10}" style="fill:var(--acc);font-weight:700">${v.age}歳 ・ ${lvl(v.score)}</text>`};
+s.addEventListener('pointerdown',ev=>{
+ if(!geo)return;const v=toVal(ev);
+ const dl=geo.del;if(dl&&Math.hypot(dl.x-v.px,dl.y-v.py)<15){removePt(dl.id);return}
+ const hit=hitAt(v);
+ const h=geo.handle;if(h&&!hit&&Math.hypot(h.x-v.px,h.y-v.py)<18){drag={id:h.id,period:true};s.setPointerCapture(ev.pointerId);return}
+ if(hit){sel=hit.id;drag={id:hit.id,sx:ev.clientX,sy:ev.clientY,oa:hit.age,os:hit.score,va:v.age,vs:v.score}}
+ else if(ev.pointerType!=='mouse'){pend={sx:ev.clientX,sy:ev.clientY,v};return}
+ else{unsample();const p=P({age:v.age,score:v.score});S.pts.push(p);sel=p.id;drag={id:p.id,fresh:true}}
+ s.setPointerCapture(ev.pointerId);draw();renderPanel();
+});
+s.addEventListener('pointermove',ev=>{if(!geo)return;if(pend&&Math.hypot(ev.clientX-pend.sx,ev.clientY-pend.sy)>8)pend=null;const v=toVal(ev);if(!drag){if(ev.pointerType==='mouse')ghost(v);return}const p=S.pts.find(x=>x.id===drag.id);if(!p)return;if(drag.period){const nx=pts().find(q=>q.age>p.age);let u=v.age>p.age?v.age:null;if(u&&nx)u=Math.min(u,nx.age);if(u!==p.until){p.until=u;draw();updLevel()}return}if(drag.fresh){if(v.score!==p.score){p.score=v.score;draw();updLevel()}return}
+ if(!drag.move){if(Math.hypot(ev.clientX-drag.sx,ev.clientY-drag.sy)<5)return;drag.move=true;s.style.cursor='grabbing'}
+ const na=Math.max(geo.a0,Math.min(geo.a1,drag.oa+(v.age-drag.va))),ns=Math.max(-5,Math.min(5,drag.os+(v.score-drag.vs)));
+ if(na!==p.age||ns!==p.score||!drag.drawn){const dur=p.until>p.age?p.until-p.age:0;p.age=na;p.score=ns;p.until=dur?Math.min(+S.now||100,na+dur):null;drag.drawn=true;draw();updLevel();const ai=$('p-age');if(ai)ai.value=na}});
+s.addEventListener('pointerleave',()=>ghost(null));
+const up=ev=>{if(pend){const pv=pend;pend=null;if(ev&&ev.type==='pointerup'){unsample();const p=P({age:pv.v.age,score:pv.v.score});S.pts.push(p);sel=p.id;save();draw();renderTally();renderPanel()}return}if(!drag)return;const f=drag.fresh,mv=drag.move;drag=null;s.style.cursor='';if(mv&&S.sample)S.sample=false;save();draw();renderTally();renderPanel();
+ if(f&&fine.matches)setTimeout(()=>$('p-did')?.focus(),0)};
+let undo=null,undoT=0;
+const removePt=id=>{const i=S.pts.findIndex(x=>x.id===id);if(i<0)return;undo={p:S.pts[i],sample:S.sample};S.pts.splice(i,1);if(S.sample)S.sample=false;sel=null;save();draw();renderTally();renderPanel();
+ const t=$('toast');t.hidden=false;clearTimeout(undoT);undoT=setTimeout(()=>{t.hidden=true;undo=null},6000)};
+$('undo').addEventListener('click',()=>{if(!undo)return;S.pts.push(undo.p);sel=undo.p.id;undo=null;$('toast').hidden=true;save();draw();renderTally();renderPanel()});
+$('scroller').addEventListener('touchstart',ev=>{if(!geo||ev.touches.length!==1)return;const t=ev.touches[0],v=toVal(t);const near=(o,r)=>o&&Math.hypot(o.x-v.px,o.y-v.py)<r;if(hitAt(v)||near(geo.handle,18)||near(geo.del,15))ev.preventDefault()},{passive:false});
+s.addEventListener('pointerup',up);s.addEventListener('pointercancel',up);
+
+const cur=()=>S.pts.find(x=>x.id===sel);
+const verdict=p=>isS(p)?'🔥 修羅場として数えます':(p.body&&!p.mind&&!p.c1?'体力のハードワークだけでは修羅場になりません':'');
+const emptyPanel=()=>`<div class="empty"><h3>丸印を選ぶと、ここに書き込めます</h3><p class="hint" style="margin-top:6px">縦軸の目安</p>
+ <div class="axisdef"><div><b>上：手応えがあった</b>その時期の自分に満たされていた。前に進んでいる実感があった。</div><div><b>0：可もなく不可もなく</b>良くも悪くもない、ふつうの状態。</div><div><b>下：苦しかった</b>停滞、不満、つらさがあった。前に進めていない実感があった。</div></div>
+ <p class="hint">高さは忙しさや頑張りの量ではなく、その時期の自分への手応えです。他人と比べず、自分の物差しで決めてください。上の学校・年代の区切りは、記憶をたどる手がかりです。</p></div>`;
+const renderPanel=()=>{
+ const p=cur();if(!p){panel.innerHTML=emptyPanel();return}
+ const n=[p.c1,p.c2,p.c3].filter(Boolean).length;
+ panel.innerHTML=`<div class="ph"><label class="age" for="p-age"><input id="p-age" type="number" inputmode="numeric" min="0" max="100" value="${esc(p.age)}">歳のころ</label><button class="x" type="button" id="p-close" aria-label="閉じる">×</button></div>
+ <p class="sum" id="p-sum">${sumTxt(p)}</p>
+ <div class="f"><label for="p-did"><span class="when">当時</span>何があったか</label><textarea id="p-did" placeholder="例：営業部でリーダーに昇格し、5人のチームを任された">${esc(p.did)}</textarea></div>
+ <div class="f"><label for="p-who"><span class="when">当時</span>誰が関わったか</label><textarea id="p-who" class="short" placeholder="例：上司、顧客、同僚、先輩、部下、家族">${esc(p.who)}</textarea></div>
+ <div class="f"><label for="p-feel"><span class="when">当時</span><span id="p-tq">${turnQ(p).q}</span></label><textarea id="p-feel" placeholder="${turnQ(p).ph}">${esc(p.feel)}</textarea></div>
+ <div class="f"><span class="lab">ハードワークの種類（あれば）</span><div class="seg">
+  <button class="opt" type="button" data-hw="body" aria-pressed="${p.body}"><span>💪 体力</span></button>
+  <button class="opt" type="button" data-hw="mind" aria-pressed="${p.mind}"><span>💦 思考</span></button></div></div>
+ <div class="chk ${isS(p)?'s':''}" id="p-chk"><div class="chkh"><span class="lab">自分にとってどんな挑戦があったか<small class="sub">3つそろえば修羅場</small></span><span class="dots" id="p-dots">${[0,1,2].map(i=>`<i class="${i<n?'on':''}"></i>`).join('')}</span></div>
+  <label class="c"><input type="checkbox" data-c="c1" ${p.c1?'checked':''}>脳がちぎれるほど考え抜いた</label>
+  <label class="c"><input type="checkbox" data-c="c2" ${p.c2?'checked':''}>動いてみて、反応や批判を受け、やり方を変えた</label>
+  <label class="c"><input type="checkbox" data-c="c3" ${p.c3?'checked':''}>この出来事を経て、物事の捉え方（視野・視座・視点）が変わった</label>
+  <p class="verdict ${isS(p)?'s':''}" id="p-v">${verdict(p)}</p>
+  <div class="f mean"><label for="p-mean"><span class="when">いま振り返って</span>自分にとっての意味</label><textarea id="p-mean" placeholder="例：一人で抱えず、先に周りを巻き込むようになった">${esc(p.mean)}</textarea></div></div>
+ <div class="pa"><button class="del" type="button" id="p-del">この丸印を削除</button><button class="btn" type="button" id="p-ok">完了</button></div>`;
+};
+const sumTxt=p=>`${p.age}${p.until>p.age?`〜${p.until}`:''}歳　${lvl(p.score)}　${lvTxt(p.score)}`;
+const turnQ=p=>{const pv=pts().filter(q=>q.id!==p.id&&q.age<=p.age).pop();
+ if(!pv)return {q:'何がきっかけで、この高さから始まったか',ph:'例：入学して、初めて自分で選んだ部活に入った',d:0};
+ if(p.score>pv.score)return {q:`何がきっかけで上がったか（${pv.age}歳 ${lvl(pv.score)} → ${lvl(p.score)}）`,ph:'例：初めて任された仕事で、手応えのある成果が出た',d:1};
+ if(p.score<pv.score)return {q:`何がきっかけで下がったか（${pv.age}歳 ${lvl(pv.score)} → ${lvl(p.score)}）`,ph:'例：異動先で、前のやり方が通用しなくなった',d:-1};
+ return {q:`何が変わり、何が変わらなかったか（${pv.age}歳と同じ高さ）`,ph:'例：環境は変わったが、手応えは変わらなかった',d:0}};
+const updLevel=()=>{const p=cur(),e=$('p-sum');if(p&&e)e.textContent=sumTxt(p);if(p&&$('p-tq')){const t=turnQ(p);$('p-tq').textContent=t.q;$('p-feel').placeholder=t.ph}};
+const updChk=()=>{const p=cur();if(!p)return;const n=[p.c1,p.c2,p.c3].filter(Boolean).length;$('p-dots').innerHTML=[0,1,2].map(i=>`<i class="${i<n?'on':''}"></i>`).join('');$('p-chk').className='chk '+(isS(p)?'s':'');const v=$('p-v');v.textContent=verdict(p);v.className='verdict '+(isS(p)?'s':'')};
+const refresh=()=>{if(S.sample)S.sample=false;save();draw();renderTally();updChk()};
+const closeSel=()=>{sel=null;draw();renderPanel()};
+panel.addEventListener('input',ev=>{const p=cur();if(!p)return;const t=ev.target;
+ if(t.id==='p-did')p.did=t.value;else if(t.id==='p-who')p.who=t.value;else if(t.id==='p-until'){const v=parseInt(t.value,10);p.until=(v>p.age&&v<=(+S.now||100))?v:null}else if(t.id==='p-feel')p.feel=t.value;else if(t.id==='p-age'){const v=parseInt(t.value,10);if(v>=0&&v<=(+S.now||100)){p.age=v;const fr=$('p-from');if(fr)fr.textContent=v+'歳〜';if(p.until<=v)p.until=null;updLevel()}else return}else if(t.dataset.c)p[t.dataset.c]=t.checked;else if(t.id==='p-mean')p.mean=t.value;else return;refresh()});
+panel.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const p=cur();
+ if(b.id==='p-close'||b.id==='p-ok'){closeSel();return}
+ if(b.id==='p-del'){if(b.dataset.sure){S.pts=S.pts.filter(x=>x.id!==sel);sel=null;save();draw();renderTally();renderPanel()}else{b.dataset.sure='1';b.classList.add('sure');b.textContent='もう一度押すと削除'}return}
+ if(!p)return;
+ if(b.dataset.step){p.score=Math.max(-5,Math.min(5,p.score+ +b.dataset.step));updLevel();refresh();return}
+ if(b.dataset.hw){p[b.dataset.hw]=!p[b.dataset.hw];b.setAttribute('aria-pressed',p[b.dataset.hw]);refresh()}
+});
+document.addEventListener('keydown',ev=>{if(!cur())return;const tag=(ev.target.tagName||'').toLowerCase();
+ if(ev.key==='Escape'){closeSel();return}
+ if(tag==='textarea'||tag==='input')return;
+ if(ev.key==='Delete'||ev.key==='Backspace'){ev.preventDefault();removePt(sel);return}
+ if(ev.key==='ArrowLeft'||ev.key==='ArrowRight'){ev.preventDefault();const p=cur();const d=ev.key==='ArrowRight'?1:-1;p.age=Math.max(0,Math.min(+S.now||100,p.age+d));if(p.until)p.until+=d;updLevel();refresh();const ai=$('p-age');if(ai)ai.value=p.age;return}
+ if(ev.key==='ArrowUp'||ev.key==='ArrowDown'){ev.preventDefault();const p=cur();p.score=Math.max(-5,Math.min(5,p.score+(ev.key==='ArrowUp'?1:-1)));updLevel();refresh()}});
+
+const resetWipe=b=>{b.dataset.sure='';b.classList.remove('sure');b.querySelector('.wt').textContent='';b.setAttribute('aria-label','グラフを一括削除')};
+$('wipe').addEventListener('click',ev=>{const b=ev.currentTarget;if(b.dataset.sure){S={now:S.now||40,hist:S.sample?[]:S.hist,pts:[],early:S.early};sel=null;resetWipe(b);save();draw();renderTally();renderPanel()}else{b.dataset.sure='1';b.classList.add('sure');b.querySelector('.wt').textContent='もう一度押すと全削除';b.setAttribute('aria-label','もう一度押すと、丸印をすべて消します')}});
+$('wipe').addEventListener('blur',ev=>resetWipe(ev.currentTarget));
+$('early').addEventListener('click',()=>{S.early=!S.early;save();draw()});
+$('clearSample').addEventListener('click',()=>{S={now:S.now||40,hist:[],pts:[]};sel=null;save();draw();renderTally();renderPanel()});
+const toast2=m=>{let d=$('toast2');if(!d){d=document.createElement('div');d.id='toast2';d.className='toast';d.setAttribute('role','status');d.style.padding='6px 14px';$('fig').appendChild(d)}d.textContent=m;d.hidden=false;clearTimeout(d._t);d._t=setTimeout(()=>{d.hidden=true},4000)};
+$('nowAge').value=S.now||40;
+$('nowAge').addEventListener('change',ev=>{const v=parseInt(ev.target.value,10);if(v>=10&&v<=100){const mx=Math.max(0,...S.pts.map(p=>p.age));if(v<mx){ev.target.value=S.now||40;toast2(`${mx}歳の丸印があるため、${mx}歳より前にはできません`);return}S.pts.forEach(p=>{if(p.until>v)p.until=v});S.now=v;save();draw();renderTally()}});
+
+const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+const renderTally=()=>{
+ const n=S.pts.filter(isS).length,m=S.pts.filter(p=>p.mind).length,b=S.pts.filter(p=>p.body).length;
+ $('tally').innerHTML=`<div class="t s"><b>${n}</b><span class="ti"><svg width="14" height="16" viewBox="0 0 24 26" aria-hidden="true"><path d="M12 1.5c.9 3.6 5.6 6 5.6 11.4A5.6 5.6 0 0 1 6.4 13c0-2.6 1.4-4.4 2.6-5.4-.1 2 .8 3.3 2 3.9C10.8 7.4 11.4 4.4 12 1.5z" fill="var(--acc)"/><path d="M12 11.2c.5 1.7 2.6 2.8 2.6 5.1a2.6 2.6 0 0 1-5.2 0c0-1.5.9-2.5 1.6-3.1.1.8.4 1.3 1 1.6 0-1.3 0-2.5 0-3.6z" fill="#ffd07a"/></svg>修羅場</span></div><div class="t"><b>${m}</b><span class="ti"><i aria-hidden="true">💦</i>思考のハードワーク</span></div><div class="t"><b>${b}</b><span class="ti"><i aria-hidden="true">💪</i>体力のハードワーク</span></div>`;
+ const now=+S.now||40,ss=S.pts.filter(isS),endA=p=>p.until>p.age?p.until:p.age;
+ const hit=(p,lo,hi)=>p.age<=hi&&endA(p)>=lo;
+ const r=ss.filter(p=>hit(p,now-1,now)).length;
+ let h=`<p class="recent ${r?'':'warn'}">直近1年（${now-1}〜${now}歳）の修羅場は<b>${r}</b>個。${r?'':'1年振り返って修羅場が1つもないなら、環境と習慣を変えるサインかもしれません。'}</p>`;
+ $('pace').innerHTML=h;
+};
+
+const PROPS=['fill','stroke','stroke-width','stroke-opacity','fill-opacity','opacity','font-size','font-weight','font-family','paint-order','stroke-dasharray','stroke-linecap','text-anchor'];
+const exportPNG=async()=>{
+ const keep=sel;sel=null;exporting=true;draw();
+ const W=s.clientWidth,H=s.clientHeight,cs=getComputedStyle(document.documentElement);
+ const clone=s.cloneNode(true);clone.setAttribute('xmlns','http://www.w3.org/2000/svg');clone.setAttribute('width',W);clone.setAttribute('height',H);clone.setAttribute('viewBox',`0 0 ${W} ${H}`);
+ const src=s.querySelectorAll('*'),dst=clone.querySelectorAll('*');
+ src.forEach((el,i)=>{if(el.tagName==='clipPath'||el.closest('clipPath')||el.tagName==='defs')return;const c=getComputedStyle(el);dst[i].setAttribute('style',PROPS.map(k=>`${k}:${c.getPropertyValue(k)}`).join(';'));['fill','stroke'].forEach(a=>dst[i].removeAttribute(a))});
+ const g=clone.querySelector('#ghost');if(g)g.remove();
+ exporting=false;sel=keep;draw();
+ const xml=new XMLSerializer().serializeToString(clone);
+ const img=new Image();img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(xml);
+ await new Promise((ok,ng)=>{img.onload=ok;img.onerror=ng});
+ const sc=2,pad=24,head=76,foot=34,cw=W+pad*2,ch=H+head+foot;
+ const cv=document.createElement('canvas');cv.width=cw*sc;cv.height=ch*sc;const x=cv.getContext('2d');x.scale(sc,sc);
+ const bg=cs.getPropertyValue('--bg').trim()?getComputedStyle(document.body).backgroundColor:'#fff';
+ x.fillStyle=getComputedStyle($('panel')).backgroundColor||'#fff';x.fillRect(0,0,cw,ch);
+ const ink=getComputedStyle(document.body).color,mute=getComputedStyle($('sampleNote')).color;
+ const ff='"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",sans-serif';
+ x.fillStyle=ink;x.font=`900 20px ${ff}`;x.fillText('ライフライン',pad,pad+18);
+ const n=S.pts.filter(isS).length;x.fillStyle=mute;x.font=`500 13px ${ff}`;x.fillText(`${today()}　修羅場 ${n}　思考のハードワーク ${S.pts.filter(p=>p.mind).length}　体力のハードワーク ${S.pts.filter(p=>p.body).length}`,pad,pad+40);
+ x.drawImage(img,pad,head,W,H);
+ x.fillStyle=mute;x.font=`500 11px ${ff}`;x.fillText('◯ 出来事　🔥 修羅場　💪 体力のハードワーク　💦 思考のハードワーク　上：手応えがあった／下：苦しかった',pad,ch-14);
+ const url=cv.toDataURL('image/png');
+ $('shotImg').src=url;$('shot').hidden=false;
+ lastBlob=await new Promise(r=>cv.toBlob(r,'image/png'));
+ await savePNG();
+ $('shot').scrollIntoView({behavior:'smooth',block:'nearest'});
+};
+let lastBlob=null,dlP=null;
+const getDL=()=>{try{return dlP||(dlP=(window.claude?.use?Promise.resolve(window.claude.use('downloads')):Promise.resolve(null)).catch(()=>null))}catch(e){return Promise.resolve(null)}};
+const savePNG=async()=>{
+ const dl=await getDL();const note=$('shotNote');
+ if(!dl||!lastBlob){note.textContent='画像を長押し、または右クリックで保存してください';$('shotDl').hidden=true;return}
+ try{await dl.save({filename:`lifeline-${today()}.png`,data:lastBlob});note.textContent='画像を保存しました';$('shotDl').hidden=true}
+ catch(e){const c=e&&e.code;$('shotDl').hidden=!(c==='declined'||c==='rate_limited');note.textContent=c==='declined'?'保存をやめました。画像を長押し、または右クリックでも保存できます':'画像を長押し、または右クリックで保存してください'}
+};
+$('shotDl').addEventListener('click',()=>savePNG());
+
+$('shotClose').addEventListener('click',()=>{$('shot').hidden=true});
+
+const snapHTML=()=>{
+ const doc=document.documentElement.cloneNode(true);
+ doc.querySelectorAll('#seed').forEach(e=>e.remove());
+ const sh=doc.querySelector('#shotImg');if(sh)sh.removeAttribute('src');const so=doc.querySelector('#shot');if(so)so.setAttribute('hidden','');
+ const data=JSON.stringify(Object.assign({},S,{sample:false,savedAt:today()})).replace(/</g,'\\u003c');
+ const sc=document.createElement('script');sc.id='seed';sc.type='application/json';sc.textContent=data;
+ const main=[...doc.querySelectorAll('script')].pop();main.parentNode.insertBefore(sc,main);
+ return '<!DOCTYPE html>\n'+doc.outerHTML;
+};
+const browserSave=(filename,data,type)=>{const blob=data instanceof Blob?data:new Blob([data],{type});const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)};
+$('snap').addEventListener('click',async()=>{const html=snapHTML(),fn=`lifeline-${today()}.html`;let dl=null;try{dl=await getDL()}catch(e){dl=null}
+ if(!dl){try{browserSave(fn,html,'text/html;charset=utf-8');$('msg').textContent='記録をダウンロードしました'}catch(e){$('msg').textContent='ダウンロードできませんでした'}return}
+ try{await dl.save({filename:fn,data:html});$('msg').textContent='記録をダウンロードしました'}
+ catch(e){$('msg').textContent=e&&e.code==='declined'?'ダウンロードをやめました':'ダウンロードできませんでした'}});
+draw();renderTally();renderPanel();
+}
+</script>
+</body>
+</html>
