@@ -169,7 +169,7 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none}
 .nav{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;align-items:center}
 .out{margin-top:16px;padding:18px}
 .out textarea{width:100%;min-height:170px;font-size:13px;padding:10px 12px;border:1px solid var(--edge);border-radius:8px;background:var(--soft);margin-top:6px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;line-height:1.6}
-.howrow{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px}.howl{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}.dl{text-align:right;max-width:20em;margin:14px 0 0 auto}.dl .note{font-size:12px;margin:6px 0 0}.dl #msg{display:block}@media(max-width:900px){.howrow{grid-template-columns:minmax(0,1fr)}}@media(max-width:600px){.dl{text-align:left;margin-left:0;max-width:none}}.foot{font-size:12px;color:var(--mute);margin-top:18px}
+.dlbox{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:28px;padding-top:20px;border-top:1px solid var(--edge)}.dlbox .note{font-size:12px;margin:0}.dlbox #msg{display:block;margin-top:4px}.foot{font-size:12px;color:var(--mute);margin-top:18px}
 @media(max-width:760px){.count{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
@@ -179,10 +179,7 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none}
   <div class="eyebrow">LIFELINE</div>
   <h1>ライフラインチャート</h1>
   <p class="lede">物心がついたころから今日までを、一本の線で描きます。思い出した時期をタップして、その時期の手応えを上下で表してください。</p>
-  <div class="howrow"><div class="howl">
   <div class="how"><b>使い方</b><ol><li>線をタップして丸印を置く</li><li>丸印を動かして時期と高さを決める</li><li>何があったか・変化のきっかけを書く</li></ol></div>
-  <div class="dl"><button class="btn" id="snap" type="button">記録をダウンロード</button><p class="note">グラフと書き込みを、その日の状態のまま1つのファイル（HTML）に保存します。あとで開くと、保存した日のライフラインを見られます。</p><span class="note" id="msg" aria-live="polite"></span></div>
-  </div></div>
 </div></header>
 
 <main class="band" style="padding-top:0"><div class="wrap">
@@ -216,6 +213,7 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none}
   <p class="foot">入力内容はこの端末のブラウザにだけ保存され、サーバーやAIには送信されません。書きたくないことは書かなくて大丈夫です。</p>
 </div>
  </div>
+ <div class="dlbox"><button class="btn" id="snap" type="button">記録をダウンロード</button><div><p class="note">グラフと書き込みを、その日の状態のまま1つのファイル（HTML）に保存します。あとで開くと、保存した日のライフラインを見られます。</p><span class="note" id="msg" aria-live="polite"></span></div></div>
 </div></main>
 
 
